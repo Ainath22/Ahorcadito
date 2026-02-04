@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego del Ahorcado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .game-setup {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .game-setup h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #wordInput {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        #startBtn, #resetBtn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        #startBtn:hover, #resetBtn:hover {
+            background: #5568d3;
+        }
+
+        .game-area {
+            display: none;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        .hangman-container {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+
+        .hangman-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+        }
+
+        .word-display {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .word-letters {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .letter-space {
+            width: 50px;
+            height: 60px;
+            border-bottom: 4px solid #667eea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+            gap: 8px;
+            margin-top: 30px;
+        }
+
+        .key {
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .key:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .key:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .status-message {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .modal-content p {
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .keyboard {
+                grid-template-columns: repeat(7, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Juego del Ahorcado</h1>
+
+        <!-- Configuración del juego -->
+        <div class="game-setup" id="setupArea">
+            <h2>Configurar Palabra</h2>
+            <div class="input-group">
+                <input type="text" id="wordInput" placeholder="Escribe la palabra a adivinar..." maxlength="20">
+                <button id="startBtn">Comenzar Juego</button>
+            </div>
+        </div>
+
+        <!-- Área del juego -->
+        <div class="game-area" id="gameArea">
+            <!-- Dibujo del ahorcado -->
+            <div class="hangman-container">
+                <img id="hangmanImage" class="hangman-image" src="" alt="Ahorcado">
+            </div>
+
+            <!-- Mensaje de estado -->
+            <div class="status-message" id="statusMessage"></div>
+
+            <!-- Palabra a adivinar -->
+            <div class="word-display">
+                <div class="word-letters" id="wordLetters"></div>
+            </div>
+
+            <!-- Teclado -->
+            <div class="keyboard" id="keyboard"></div>
+
+            <!-- Botón reiniciar -->
+            <div style="text-align: center; margin-top: 30px;">
+                <button id="resetBtn">🔄 Nueva Palabra</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de victoria -->
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <!-- Aquí puedes poner tu imagen de felicidades -->
+            <img src="" alt="¡Felicidades!" id="congratsImage">
+            <h2>¡FELICIDADES! 🎉</h2>
+            <p>¡Has adivinado la palabra correctamente!</p>
+            <p id="winWord"></p>
+            <button id="playAgainBtn" style="padding: 12px 30px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold;">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <!-- Modal de derrota -->
+    <div class="modal" id="loseModal">
+        <div class="modal-content">
+            <!-- Aquí puedes poner tu imagen de derrota -->
+            <img src="" alt="¡Perdiste!" id="loseImage">
+            <h2>¡PERDISTE! 😢</h2>
+            <p>No lograste adivinar la palabra</p>
+            <p id="loseWord"></p>
+            <button id="playAgainBtn2" style="padding: 12px 30px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold;">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Variables del juego
+        let targetWord = '';
+        let guessedLetters = [];
+        let wrongGuesses = 0;
+        const maxWrongGuesses = 8;
+
+        // Elementos del DOM
+        const setupArea = document.getElementById('setupArea');
+        const gameArea = document.getElementById('gameArea');
+        const wordInput = document.getElementById('wordInput');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const wordLetters = document.getElementById('wordLetters');
+        const keyboard = document.getElementById('keyboard');
+        const statusMessage = document.getElementById('statusMessage');
+        const winModal = document.getElementById('winModal');
+        const loseModal = document.getElementById('loseModal');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const playAgainBtn2 = document.getElementById('playAgainBtn2');
+        const winWord = document.getElementById('winWord');
+        const loseWord = document.getElementById('loseWord');
+        const hangmanImage = document.getElementById('hangmanImage');
+
+        // Alfabeto español
+        const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+
+        // INSTRUCCIONES PARA AGREGAR TUS IMÁGENES:
+        // Reemplaza las rutas vacías "" con las rutas de tus 8 imágenes del ahorcado
+        // Cada imagen representa un estado diferente (de 0 errores a 8 errores)
+        // Ejemplo: "imagenes/ahorcado_0.png"
+        const hangmanImages = [
+            'uno.png',  // Imagen 0: Sin errores (puede ser vacía o la base)
+            'dos.png',  // Imagen 1: 1 error
+            'tres.png',  // Imagen 2: 2 errores
+            'cuatro.png',  // Imagen 3: 3 errores
+            'cinco.png',  // Imagen 4: 4 errores
+            'seis.png',  // Imagen 5: 5 errores
+            'siete.png',  // Imagen 6: 6 errores
+            'ocho.png'  // Imagen 7: 7 errores
+               
+        ];
+
+        // Ruta de la imagen de felicidades
+        const congratsImagePath = 'win.png'; // Pon aquí la ruta de tu imagen de felicidades
+        
+        // Ruta de la imagen de derrota
+        const loseImagePath = 'lost.png'; // Pon aquí la ruta de tu imagen de derrota
+
+        // Inicializar imágenes
+        function initializeImages() {
+            hangmanImage.src = hangmanImages[0];
+            document.getElementById('congratsImage').src = congratsImagePath;
+            document.getElementById('loseImage').src = loseImagePath;
+        }
+
+        // Crear teclado
+        function createKeyboard() {
+            keyboard.innerHTML = '';
+            alphabet.forEach(letter => {
+                const key = document.createElement('button');
+                key.className = 'key';
+                key.textContent = letter;
+                key.addEventListener('click', () => handleGuess(letter, key));
+                keyboard.appendChild(key);
+            });
+        }
+
+        // Comenzar juego
+        startBtn.addEventListener('click', startGame);
+
+        function startGame() {
+            const word = wordInput.value.trim().toUpperCase();
+            if (word.length === 0) {
+                alert('Por favor escribe una palabra');
+                return;
+            }
+
+            targetWord = word;
+            guessedLetters = [];
+            wrongGuesses = 0;
+
+            setupArea.style.display = 'none';
+            gameArea.classList.add('active');
+
+            initializeImages();
+            createKeyboard();
+            displayWord();
+            resetHangman();
+            statusMessage.textContent = '';
+        }
+
+        // Mostrar palabra con guiones
+        function displayWord() {
+            wordLetters.innerHTML = '';
+            for (let letter of targetWord) {
+                const letterSpace = document.createElement('div');
+                letterSpace.className = 'letter-space';
+                if (guessedLetters.includes(letter)) {
+                    letterSpace.textContent = letter;
+                }
+                wordLetters.appendChild(letterSpace);
+            }
+        }
+
+        // Manejar intento
+        function handleGuess(letter, key) {
+            if (guessedLetters.includes(letter)) return;
+
+            guessedLetters.push(letter);
+            key.disabled = true;
+
+            if (targetWord.includes(letter)) {
+                displayWord();
+                statusMessage.textContent = '¡Correcto! ✓';
+                statusMessage.style.color = '#28a745';
+                checkWin();
+            } else {
+                wrongGuesses++;
+                showHangmanPart(wrongGuesses);
+                statusMessage.textContent = '¡Incorrecto! ✗';
+                statusMessage.style.color = '#dc3545';
+                checkLose();
+            }
+        }
+
+        // Mostrar imagen del ahorcado según errores
+        function showHangmanPart(wrongCount) {
+            if (wrongCount < hangmanImages.length) {
+                hangmanImage.src = hangmanImages[wrongCount];
+            }
+        }
+
+        // Reiniciar ahorcado
+        function resetHangman() {
+            hangmanImage.src = hangmanImages[0];
+        }
+
+        // Verificar victoria
+        function checkWin() {
+            const allLettersGuessed = [...targetWord].every(letter => guessedLetters.includes(letter));
+            if (allLettersGuessed) {
+                setTimeout(() => {
+                    winWord.textContent = `La palabra era: ${targetWord}`;
+                    winModal.classList.add('active');
+                }, 500);
+            }
+        }
+
+        // Verificar derrota
+        function checkLose() {
+            if (wrongGuesses >= maxWrongGuesses) {
+                setTimeout(() => {
+                    loseWord.textContent = `La palabra era: ${targetWord}`;
+                    loseModal.classList.add('active');
+                }, 500);
+            }
+        }
+
+        // Reiniciar juego
+        resetBtn.addEventListener('click', resetGame);
+        playAgainBtn.addEventListener('click', () => {
+            winModal.classList.remove('active');
+            resetGame();
+        });
+        playAgainBtn2.addEventListener('click', () => {
+            loseModal.classList.remove('active');
+            resetGame();
+        });
+
+        function resetGame() {
+            gameArea.classList.remove('active');
+            setupArea.style.display = 'block';
+            wordInput.value = '';
+            targetWord = '';
+            guessedLetters = [];
+            wrongGuesses = 0;
+        }
+    </script>
+</body>
+</html>
